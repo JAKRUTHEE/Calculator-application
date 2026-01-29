@@ -1,0 +1,177 @@
+<!DOCTYPE html> 
+<html ng-app="calcApp" lang="en"> 
+<head> 
+  <meta charset="UTF-8" /> 
+  <title>AngularJS Calculator</title> 
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script> 
+  <style> 
+    /* Reset and base */ 
+    * { 
+      box-sizing: border-box; 
+    } 
+    body { 
+      background: #282c34; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      height: 100vh; 
+      margin: 0; 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    }
+     /* Calculator container */ 
+    .calculator { 
+      background: #1e2127; 
+      border-radius: 20px; 
+      box-shadow: 
+        0 10px 20px rgba(0, 0, 0, 0.4), 
+        inset 0 -4px 6px rgba(255, 255, 255, 0.1); 
+      width: 320px; 
+      padding: 25px 20px 30px; 
+      color: white; 
+      display: flex; 
+      flex-direction: column; 
+    } 
+    /* Display */ 
+    input[type="text"] { 
+      background: #121417; 
+      border-radius: 12px; 
+      border: none; 
+      padding: 20px 15px; 
+      font-size: 2.2rem; 
+      color: #00ff99; 
+      text-align: right; 
+      box-shadow: inset 0 4px 6px rgba(0, 255, 153, 0.3); 
+      margin-bottom: 20px; 
+      user-select: none; 
+      pointer-events: none; /* read-only style */ 
+    } 
+    /* Buttons grid */ 
+    .button-row { 
+      display: flex; 
+      justify-content: space-between; 
+      margin-bottom: 15px; 
+    } 
+    button { 
+      flex: 1 1 22%; 
+      margin: 0 7px; 
+      height: 60px; 
+      border-radius: 15px; 
+      font-size: 1.5rem; 
+      font-weight: 600; 
+      color: white; 
+      background: #2a2f3a; 
+      border: none; 
+      box-shadow: 
+        0 4px 6px rgba(0,0,0,0.4),
+         inset 0 -3px 0 rgba(255, 255, 255, 0.1); 
+      cursor: pointer; 
+      transition: background 0.2s ease, box-shadow 0.2s ease; 
+      user-select: none; 
+    } 
+    /* Left and right margin fix for first and last buttons */ 
+    button:first-child { 
+      margin-left: 0; 
+    } 
+    button:last-child { 
+      margin-right: 0; 
+    } 
+    button:hover { 
+      background: #00ff99; 
+      color: #1e2127; 
+      box-shadow: 
+        0 0 15px #00ff99, 
+        inset 0 4px 8px #00ff99; 
+    } 
+    /* Special buttons */ 
+    button.operator { 
+      background: #00b386; 
+      color: #e0ffe0; 
+      font-weight: 700; 
+    } 
+    button.operator:hover { 
+      background: #00ff99; 
+      color: #1e2127; 
+      box-shadow: 
+        0 0 20px #00ff99, 
+        inset 0 6px 10px #00ff99; 
+    } 
+    button.clear { 
+      background: #cc3333; 
+      font-weight: 700; 
+    } 
+    button.clear:hover { 
+      background: #ff4d4d; 
+      box-shadow: 
+        0 0 15px #ff4d4d, 
+        inset 0 4px 8px #ff4d4d; 
+    } 
+  </style> 
+</head> 
+<body ng-controller="CalcController"> 
+<div class="calculator"> 
+    <input type="text" ng-model="expression" placeholder="0" readonly /> 
+    <div class="button-row"> 
+      <button ng-click="append('7')">7</button> 
+      <button ng-click="append('8')">8</button> 
+      <button ng-click="append('9')">9</button> 
+      <button ng-click="append('/')" class="operator">÷</button> 
+    </div> 
+    <div class="button-row"> 
+      <button ng-click="append('4')">4</button> 
+      <button ng-click="append('5')">5</button> 
+      <button ng-click="append('6')">6</button> 
+      <button ng-click="append('*')" class="operator">×</button> 
+    </div> 
+    <div class="button-row"> 
+      <button ng-click="append('1')">1</button> 
+      <button ng-click="append('2')">2</button> 
+      <button ng-click="append('3')">3</button> 
+      <button ng-click="append('-')" class="operator">−</button> 
+    </div> 
+    <div class="button-row"> 
+      <button ng-click="append('0')">0</button> 
+      <button ng-click="append('.')">.</button> 
+      <button ng-click="append('+')" class="operator">+</button> <!-- Added addition --> 
+      <button ng-click="calculate()" class="operator">=</button> 
+    </div> 
+    <div style="margin-top: 15px; display: flex; justify-content: flex-end;"> 
+      <button ng-click="clear()" class="clear" style="width: 100%;">C</button> <!-- Clear button full width 
+below --> 
+    </div> 
+  </div> 
+  <script> 
+    angular.module('calcApp', []) 
+      .controller('CalcController', ['$scope', function($scope) { 
+        $scope.expression = ""; 
+        $scope.append = function(char) { 
+          const lastChar = $scope.expression.slice(-1); 
+          // Prevent two operators in a row 
+          if ('+-*/'.includes(char) && '+-*/'.includes(lastChar)) return; 
+          // Prevent multiple decimals in one number 
+          if (char === '.') { 
+            // Find last operator position 
+            const lastOperatorPos = Math.max( 
+              $scope.expression.lastIndexOf('+'), 
+              $scope.expression.lastIndexOf('-'),
+                $scope.expression.lastIndexOf('*'), 
+              $scope.expression.lastIndexOf('/') 
+            ); 
+            // If current number already has a '.', ignore 
+            if ($scope.expression.slice(lastOperatorPos + 1).includes('.')) return; 
+          } 
+          $scope.expression += char; 
+        }; 
+        $scope.clear = function() { 
+          $scope.expression = ""; 
+        }; 
+        $scope.calculate = function() { 
+          try { 
+            $scope.expression = String(eval($scope.expression)); 
+          } catch { 
+            $scope.expression = "Error"; 
+          } 
+        }; 
+      }]); 
+  </script> 
+</body> 
+</html>
